@@ -23,7 +23,8 @@ class RequestSecurity(
         hostHeader: String?,
         originHeader: String?,
         authHeader: String?,
-        queryToken: String?
+        queryToken: String?,
+        cookieToken: String? = null
     ): AuthResult {
         val host = hostHeader?.trim()?.lowercase()
         if (host == null || host !in allowedHosts) {
@@ -39,6 +40,7 @@ class RequestSecurity(
             authHeader?.startsWith("Bearer ", ignoreCase = true) == true ->
                 authHeader.substring(7).trim()
             !queryToken.isNullOrEmpty() -> queryToken
+            !cookieToken.isNullOrEmpty() -> cookieToken
             else -> return AuthResult.UNAUTHORIZED
         }
         val candidateBytes = candidate.toByteArray(StandardCharsets.UTF_8)

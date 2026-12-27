@@ -15,6 +15,7 @@ import androidx.core.app.NotificationCompat
 import dev.spaceos.computer.daemon.BackupService
 import dev.spaceos.computer.daemon.BootstrapManager
 import dev.spaceos.computer.daemon.FsService
+import dev.spaceos.computer.daemon.OtaUpdater
 import dev.spaceos.computer.daemon.PtyManager
 import dev.spaceos.computer.daemon.RuntimeLauncher
 import dev.spaceos.computer.daemon.SandboxPaths
@@ -45,6 +46,7 @@ class SpaceEngineService : Service() {
         val backup = BackupService(sandbox)
         val pty = PtyManager(launcher)
         val supervisor = ServiceSupervisor(sandbox, launcher)
+        val otaUpdater = OtaUpdater(sandbox, bundledVersion = "1.1.0")
 
         val manifestJson = runCatching {
             assets.open("zero-app.json").bufferedReader().use { it.readText() }
@@ -55,8 +57,10 @@ class SpaceEngineService : Service() {
             sandbox = sandbox,
             launcher = launcher,
             scriptLoader = { assetPath ->
-                runCatching { assets.open(assetPath).bufferedReader().use { it.readText() } }
-                    .getOrDefault("")
+                val name = assetPath.substringAfterLast('/')
+                otaUpdater.resolveScriptOverride(name)
+                    ?: runCatching { assets.open(assetPath).bufferedReader().use { it.readText() } }
+                        .getOrDefault("")
             }
         )
 
@@ -67,7 +71,11 @@ class SpaceEngineService : Service() {
             backupService = backup,
             ptyManager = pty,
             serviceSupervisor = supervisor,
-            bootstrapManager = bootstrap
+            bootstrapManager = bootstrap,
+            otaUpdater = otaUpdater,
+            bundledAssetReader = { assetPath ->
+                runCatching { assets.open(assetPath).use { it.readBytes() } }.getOrNull()
+            }
         )
         daemon.start()
         startForegroundWithNotification()

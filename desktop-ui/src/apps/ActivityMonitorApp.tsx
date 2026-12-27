@@ -1,5 +1,4 @@
 import React from 'react';
-import { Activity, ShieldAlert, Cpu, HardDrive, Network } from 'lucide-react';
 import type { SystemStats } from '../api/client';
 
 interface ActivityMonitorAppProps {
@@ -12,91 +11,83 @@ export const ActivityMonitorApp: React.FC<ActivityMonitorAppProps> = ({ stats })
   const diskPct = stats ? Math.min(100, Math.round((stats.diskUsedMb / Math.max(1, diskTotal)) * 100)) : 0;
 
   return (
-    <div style={{ flex: 1, overflow: 'auto', padding: 14, display: 'flex', flexDirection: 'column', gap: 12 }}>
-      <h3 style={{ margin: 0, display: 'inline-flex', alignItems: 'center', gap: 8 }}>
-        <Activity size={18} color="#f59e0b" /> Activity Monitor
-      </h3>
+    <div style={{ flex: 1, overflow: 'auto', padding: 18, display: 'flex', flexDirection: 'column', gap: 16 }}>
+      <div>
+        <h3 style={{ margin: 0, fontSize: 16, fontWeight: 600, letterSpacing: '-0.02em' }}>Activity Monitor</h3>
+        <div style={{ fontSize: 12, color: 'var(--text-secondary)', marginTop: 2 }}>
+          Live telemetry from the SpaceOS engine.
+        </div>
+      </div>
 
       {!stats ? (
-        <div style={{ color: 'var(--text-muted)', fontSize: 12.5 }}>
-          Telemetry is active once SpaceOS runs inside the Android APK.
+        <div className="group-card">
+          <div className="group-row" style={{ color: 'var(--text-secondary)' }}>
+            Waiting for SpaceOS engine telemetry…
+          </div>
         </div>
       ) : (
         <>
-          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10 }}>
-            <div style={{ padding: 12, borderRadius: 12, background: 'var(--surface-alt)', border: '1px solid var(--glass-border)' }}>
-              <div style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 12, color: 'var(--text-muted)' }}>
-                <Cpu size={14} /> Memory ({memPct}%)
+          <div className="group-card">
+            <div className="group-row" style={{ flexDirection: 'column', alignItems: 'stretch', gap: 8 }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 13 }}>
+                <span className="group-label">Memory Pressure</span>
+                <span className="tabular" style={{ color: 'var(--text-secondary)' }}>
+                  {(stats.memUsedMb / 1024).toFixed(2)} / {(stats.memTotalMb / 1024).toFixed(1)} GB ({memPct}%)
+                </span>
               </div>
-              <div style={{ fontSize: 18, fontWeight: 700, margin: '6px 0' }}>
-                {(stats.memUsedMb / 1024).toFixed(2)} / {(stats.memTotalMb / 1024).toFixed(1)} GB
-              </div>
-              <div style={{ height: 7, borderRadius: 99, background: 'rgba(255,255,255,0.1)', overflow: 'hidden' }}>
-                <div style={{ width: `${memPct}%`, height: '100%', background: memPct > 85 ? '#ef4444' : '#38bdf8' }} />
+              <div style={{ height: 6, borderRadius: 99, background: 'var(--hairline)', overflow: 'hidden' }}>
+                <div style={{ width: `${memPct}%`, height: '100%', background: memPct > 85 ? 'var(--danger)' : 'var(--accent)' }} />
               </div>
             </div>
 
-            <div style={{ padding: 12, borderRadius: 12, background: 'var(--surface-alt)', border: '1px solid var(--glass-border)' }}>
-              <div style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 12, color: 'var(--text-muted)' }}>
-                <HardDrive size={14} /> Isolated Disk ({diskPct}%)
+            <div className="group-row" style={{ flexDirection: 'column', alignItems: 'stretch', gap: 8 }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 13 }}>
+                <span className="group-label">Isolated Disk</span>
+                <span className="tabular" style={{ color: 'var(--text-secondary)' }}>
+                  {(stats.diskUsedMb / 1024).toFixed(2)} GB used · {(stats.diskFreeMb / 1024).toFixed(1)} GB free ({diskPct}%)
+                </span>
               </div>
-              <div style={{ fontSize: 18, fontWeight: 700, margin: '6px 0' }}>
-                {(stats.diskUsedMb / 1024).toFixed(2)} GB used
-              </div>
-              <div style={{ fontSize: 11.5, color: 'var(--text-muted)' }}>
-                {(stats.diskFreeMb / 1024).toFixed(1)} GB free on device
+              <div style={{ height: 6, borderRadius: 99, background: 'var(--hairline)', overflow: 'hidden' }}>
+                <div style={{ width: `${diskPct}%`, height: '100%', background: 'var(--ok)' }} />
               </div>
             </div>
           </div>
 
-          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: 10 }}>
-            <div className="btn" style={{ cursor: 'default', justifyContent: 'space-between' }}>
-              <span>Terminal PTYs</span>
-              <strong>{stats.activePtySessions}</strong>
+          <div className="group-card">
+            <div className="group-row">
+              <span className="group-label">Terminal Sessions</span>
+              <span className="tabular">{stats.activePtySessions}</span>
             </div>
-            <div className="btn" style={{ cursor: 'default', justifyContent: 'space-between' }}>
-              <span>Child Procs</span>
-              <strong>{stats.processCount} / 32</strong>
+            <div className="group-row">
+              <span className="group-label">Tracked Processes</span>
+              <span className="tabular">{stats.processCount} / 32</span>
             </div>
-            <div className="btn" style={{ cursor: 'default', justifyContent: 'space-between' }}>
-              <span>Uptime</span>
-              <strong>{Math.floor(stats.uptimeSeconds / 60)}m</strong>
+            <div className="group-row">
+              <span className="group-label">Uptime</span>
+              <span className="tabular">{Math.floor(stats.uptimeSeconds / 60)} min</span>
+            </div>
+            <div className="group-row">
+              <span className="group-label">Preview Ports</span>
+              <div style={{ display: 'flex', gap: 6 }}>
+                {stats.registeredPorts.map((p) => (
+                  <button
+                    key={p}
+                    className="btn tabular"
+                    style={{ padding: '3px 9px', fontSize: 12 }}
+                    onClick={() => window.SpaceOsBridge?.openBrowser(`http://127.0.0.1:${p}`)}
+                  >
+                    :{p}
+                  </button>
+                ))}
+              </div>
             </div>
           </div>
 
           {stats.phantomProcessWarning && (
-            <div
-              style={{
-                padding: 10,
-                borderRadius: 10,
-                background: 'rgba(239,68,68,0.18)',
-                border: '1px solid rgba(239,68,68,0.4)',
-                fontSize: 12,
-                display: 'flex',
-                gap: 8,
-              }}
-            >
-              <ShieldAlert size={16} />
-              Approaching Android 15&apos;s 32-process limit. Open Settings → HyperOS 2 Stability to disable child process restrictions.
+            <div style={{ fontSize: 12, color: 'var(--danger)' }}>
+              Approaching Android 15&apos;s 32-process limit. Open System Settings → Stability to disable child process restrictions.
             </div>
           )}
-
-          <div style={{ padding: 12, borderRadius: 12, background: 'var(--surface-alt)', border: '1px solid var(--glass-border)' }}>
-            <div style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 12, fontWeight: 600, marginBottom: 6 }}>
-              <Network size={14} /> Registered Preview Ports (127.0.0.1)
-            </div>
-            <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
-              {stats.registeredPorts.map((p) => (
-                <button
-                  key={p}
-                  className="btn"
-                  onClick={() => window.SpaceOsBridge?.openBrowser(`http://127.0.0.1:${p}`)}
-                >
-                  :{p}
-                </button>
-              ))}
-            </div>
-          </div>
         </>
       )}
     </div>

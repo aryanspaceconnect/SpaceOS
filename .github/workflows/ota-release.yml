@@ -1,0 +1,64 @@
+name: SpaceOS Build & OTA Release
+
+on:
+  push:
+    branches: [ main ]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  ota-desktop:
+    name: Build Desktop UI & Publish OTA Bundle
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: 'npm'
+          cache-dependency-path: desktop-ui/package-lock.json
+
+      - name: Test & build desktop-ui
+        working-directory: desktop-ui
+        run: |
+          npm ci --no-audit --no-fund
+          npx tsc --noEmit
+          npm test
+          npm run build
+
+      - name: Package OTA bundle & manifest
+        id: pkg
+        run: |
+          mkdir -p ota-stage/desktop ota-stage/scripts
+          cp -r android/app/src/main/assets/desktop/* ota-stage/desktop/
+          cp -r android/app/src/main/assets/scripts/* ota-stage/scripts/
+          cp android/app/src/main/assets/zero-app.json ota-stage/zero-app.json
+          SHORT_SHA="$(git rev-parse --short HEAD)"
+          MSG="$(git log -1 --pretty=%s | tr '"' "'")"
+          NOW="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
+          tar -czf desktop-bundle.tar.gz -C ota-stage .
+          SHA256="$(sha256sum desktop-bundle.tar.gz | awk '{print $1}')"
+          cat > ota-manifest.json <<EOF
+          {
+            "version": "1.1.${GITHUB_RUN_NUMBER}",
+            "commit": "${SHORT_SHA}",
+            "sha256": "${SHA256}",
+            "assetName": "desktop-bundle.tar.gz",
+            "changelog": "${MSG}",
+            "updatedAt": "${NOW}"
+          }
+          EOF
+          cat ota-manifest.json
+
+      - name: Publish ota-latest release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gh release delete ota-latest --yes --cleanup-tag 2>/dev/null || true
+          gh release create ota-latest desktop-bundle.tar.gz ota-manifest.json \
+            --title "SpaceOS OTA Latest (${{ github.sha }})" \
+            --notes "Automatic OTA desktop bundle built from commit ${{ github.sha }}." \
+            --latest

@@ -30,7 +30,7 @@ export interface LogEntry {
 
 export interface SystemStats {
   memTotalMb: number;
-  memUsedMb: number;
+  memUsedMb: LongNum;
   diskUsedMb: number;
   diskFreeMb: number;
   uptimeSeconds: number;
@@ -39,6 +39,8 @@ export interface SystemStats {
   processCount: number;
   phantomProcessWarning: boolean;
 }
+
+type LongNum = number;
 
 export interface BootstrapStatus {
   rootfsReady: boolean;
@@ -50,16 +52,33 @@ export interface BootstrapStatus {
   bwrapAvailable: boolean;
 }
 
-export interface VmSpec {
-  name: string;
-  ramMb: number;
-  diskGb: number;
-  sshPort: number;
+export interface OtaManifest {
+  version: string;
+  commit: string;
+  sha256: string;
+  assetName: string;
+  changelog: string;
+  updatedAt: string;
+}
+
+export interface OtaStatus {
+  source: string;
+  currentVersion: string;
+  currentCommit: string;
+  repo: string;
+  tokenConfigured: boolean;
+  autoCheck: boolean;
+  busy: boolean;
+  stage: string;
+  available: OtaManifest | null;
+  canRollback: boolean;
+  error: string | null;
 }
 
 export interface SpaceOsNativeBridge {
   getDaemonBaseUrl(): string;
   getSessionToken(): string;
+  reloadDesktop?: () => void;
   openBrowser(url: string): void;
   importFileSaf(): void;
   exportBackupSaf(): void;
@@ -90,20 +109,24 @@ export function createApiClient(cfg: ApiClientConfig) {
 
   async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
     const headers: Record<string, string> = {
-      Authorization: `Bearer ${cfg.token}`,
+      ...(cfg.token ? { Authorization: `Bearer ${cfg.token}` } : {}),
       ...(init.headers as Record<string, string> | undefined),
     };
     if (init.body && !headers['Content-Type']) {
       headers['Content-Type'] = 'application/json';
     }
-    const res = await fetchFn(`${baseUrl}${path}`, { ...init, headers });
+    const res = await fetchFn(`${baseUrl}${path}`, {
+      ...init,
+      headers,
+      credentials: 'same-origin',
+    });
     if (!res.ok) {
       let msg = `HTTP ${res.status}`;
       try {
         const body = (await res.json()) as { error?: string };
         if (body.error) msg = body.error;
       } catch {
-        // fallback to HTTP status
+        // ignore JSON parse error
       }
       throw new Error(msg);
     }
@@ -179,6 +202,15 @@ export function createApiClient(cfg: ApiClientConfig) {
         method: 'POST',
         body: JSON.stringify({ confirm: 'RESET-SPACEOS' }),
       }),
+    otaStatus: () => request<OtaStatus>('/api/ota/status'),
+    otaSaveConfig: (repo: string, token: string | null, autoCheck: boolean) =>
+      request<OtaStatus>('/api/ota/config', {
+        method: 'POST',
+        body: JSON.stringify({ repo, token, autoCheck }),
+      }),
+    otaCheck: () => request<{ ok: boolean }>('/api/ota/check', { method: 'POST' }),
+    otaApply: () => request<{ ok: boolean }>('/api/ota/apply', { method: 'POST' }),
+    otaRollback: () => request<{ ok: boolean }>('/api/ota/rollback', { method: 'POST' }),
     terminalWsUrl: (cols = 100, rows = 32) => {
       const wsBase = baseUrl.replace(/^http/i, 'ws');
       return `${wsBase}/ws/terminal?token=${encodeURIComponent(cfg.token)}&cols=${cols}&rows=${rows}`;
@@ -191,7 +223,17 @@ let cachedClient: ReturnType<typeof createApiClient> | null = null;
 export function getApiClient() {
   if (cachedClient) return cachedClient;
   const bridge = window.SpaceOsBridge;
-  if (bridge) {
+  const sameOrigin =
+    typeof window !== 'undefined' &&
+    (window.location.hostname === '127.0.0.1' || window.location.hostname === 'localhost') &&
+    window.location.port !== '5173';
+
+  if (sameOrigin) {
+    cachedClient = createApiClient({
+      baseUrl: window.location.origin,
+      token: bridge?.getSessionToken() ?? '',
+    });
+  } else if (bridge) {
     cachedClient = createApiClient({
       baseUrl: bridge.getDaemonBaseUrl(),
       token: bridge.getSessionToken(),

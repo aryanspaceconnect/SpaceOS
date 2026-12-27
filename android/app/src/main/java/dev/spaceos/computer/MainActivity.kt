@@ -15,7 +15,6 @@ import android.provider.OpenableColumns
 import android.provider.Settings
 import android.webkit.JavascriptInterface
 import android.webkit.WebResourceRequest
-import android.webkit.WebResourceResponse
 import android.webkit.WebView
 import android.webkit.WebViewClient
 import android.widget.Toast
@@ -24,7 +23,8 @@ import androidx.appcompat.app.AppCompatActivity
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
-import androidx.webkit.WebViewAssetLoader
+import java.net.InetSocketAddress
+import java.net.Socket
 import kotlin.concurrent.thread
 
 class MainActivity : AppCompatActivity() {
@@ -32,6 +32,7 @@ class MainActivity : AppCompatActivity() {
     private lateinit var webView: WebView
     private var engineService: SpaceEngineService? = null
     private var bound = false
+    private var loadedPort: Int = -1
 
     private val importFileLauncher = registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri != null) handleImport(uri)
@@ -49,9 +50,10 @@ class MainActivity : AppCompatActivity() {
 
     private val connection = object : ServiceConnection {
         override fun onServiceConnected(name: ComponentName?, service: IBinder?) {
-            engineService = (service as SpaceEngineService.LocalBinder).service()
+            val svc = (service as SpaceEngineService.LocalBinder).service()
+            engineService = svc
             bound = true
-            runOnUiThread { loadDesktop() }
+            waitForDaemonAndLoad(svc.daemon.port, svc.daemon.sessionToken)
         }
 
         override fun onServiceDisconnected(name: ComponentName?) {
@@ -68,7 +70,7 @@ class MainActivity : AppCompatActivity() {
         webView = WebView(this).apply {
             settings.javaScriptEnabled = true
             settings.domStorageEnabled = true
-            // Hardened WebView: zero raw file:// access
+            settings.databaseEnabled = true
             settings.allowFileAccess = false
             settings.allowContentAccess = false
             @Suppress("DEPRECATION")
@@ -76,25 +78,17 @@ class MainActivity : AppCompatActivity() {
             @Suppress("DEPRECATION")
             settings.allowFileAccessFromFileURLs = false
 
-            val assetLoader = WebViewAssetLoader.Builder()
-                .addPathHandler("/assets/", WebViewAssetLoader.AssetsPathHandler(this@MainActivity))
-                .build()
-
             webViewClient = object : WebViewClient() {
-                override fun shouldInterceptRequest(
-                    view: WebView?,
-                    request: WebResourceRequest
-                ): WebResourceResponse? {
-                    return assetLoader.shouldInterceptRequest(request.url)
-                }
-
                 override fun shouldOverrideUrlLoading(
                     view: WebView?,
                     request: WebResourceRequest
                 ): Boolean {
+                    val port = engineService?.daemon?.port ?: -1
                     val host = request.url.host
-                    if (host == "appassets.androidplatform.net") return false
-                    // External links open inside the isolated :browser process
+                    val urlPort = request.url.port
+                    if ((host == "127.0.0.1" || host == "localhost") && urlPort == port) {
+                        return false
+                    }
                     openIsolatedBrowser(request.url.toString())
                     return true
                 }
@@ -110,8 +104,33 @@ class MainActivity : AppCompatActivity() {
         bindService(svcIntent, connection, Context.BIND_AUTO_CREATE)
     }
 
-    private fun loadDesktop() {
-        webView.loadUrl("https://appassets.androidplatform.net/assets/desktop/index.html")
+    private fun waitForDaemonAndLoad(port: Int, token: String) {
+        if (port <= 0 || port == loadedPort) return
+        thread(isDaemon = true, name = "spaceos-wait-daemon") {
+            var ready = false
+            val deadline = System.currentTimeMillis() + 6000L
+            while (System.currentTimeMillis() < deadline && !ready) {
+                try {
+                    Socket().use { s ->
+                        s.connect(InetSocketAddress("127.0.0.1", port), 150)
+                    }
+                    ready = true
+                } catch (_: Exception) {
+                    Thread.sleep(60)
+                }
+            }
+            if (ready) {
+                loadedPort = port
+                runOnUiThread {
+                    // Same-origin load eliminates mixed content & CORS 'Failed to fetch' permanently
+                    webView.loadUrl("http://127.0.0.1:$port/auth/bootstrap?token=$token")
+                }
+            } else {
+                runOnUiThread {
+                    Toast.makeText(this, "SpaceOS Engine failed to start on port $port", Toast.LENGTH_LONG).show()
+                }
+            }
+        }
     }
 
     private fun enableImmersiveMode() {
@@ -149,14 +168,10 @@ class MainActivity : AppCompatActivity() {
             runCatching {
                 contentResolver.openInputStream(uri)?.use { ins ->
                     val dest = svc.daemon.fsService.importStream(name, ins)
-                    runOnUiThread {
-                        Toast.makeText(this, "Imported to $dest", Toast.LENGTH_SHORT).show()
-                    }
+                    runOnUiThread { Toast.makeText(this, "Imported to $dest", Toast.LENGTH_SHORT).show() }
                 }
             }.onFailure { err ->
-                runOnUiThread {
-                    Toast.makeText(this, "Import failed: ${err.message}", Toast.LENGTH_LONG).show()
-                }
+                runOnUiThread { Toast.makeText(this, "Import failed: ${err.message}", Toast.LENGTH_LONG).show() }
             }
         }
     }
@@ -168,13 +183,9 @@ class MainActivity : AppCompatActivity() {
                 contentResolver.openOutputStream(uri)?.use { out ->
                     out.write(svc.daemon.exportBackupBytes())
                 }
-                runOnUiThread {
-                    Toast.makeText(this, "SpaceOS backup exported", Toast.LENGTH_SHORT).show()
-                }
+                runOnUiThread { Toast.makeText(this, "SpaceOS backup exported", Toast.LENGTH_SHORT).show() }
             }.onFailure { err ->
-                runOnUiThread {
-                    Toast.makeText(this, "Backup failed: ${err.message}", Toast.LENGTH_LONG).show()
-                }
+                runOnUiThread { Toast.makeText(this, "Backup failed: ${err.message}", Toast.LENGTH_LONG).show() }
             }
         }
     }
@@ -186,13 +197,9 @@ class MainActivity : AppCompatActivity() {
                 contentResolver.openInputStream(uri)?.use { ins ->
                     svc.daemon.backupService.restoreBackup(ins)
                 }
-                runOnUiThread {
-                    Toast.makeText(this, "SpaceOS backup restored", Toast.LENGTH_SHORT).show()
-                }
+                runOnUiThread { Toast.makeText(this, "SpaceOS backup restored", Toast.LENGTH_SHORT).show() }
             }.onFailure { err ->
-                runOnUiThread {
-                    Toast.makeText(this, "Restore failed: ${err.message}", Toast.LENGTH_LONG).show()
-                }
+                runOnUiThread { Toast.makeText(this, "Restore failed: ${err.message}", Toast.LENGTH_LONG).show() }
             }
         }
     }
@@ -206,6 +213,15 @@ class MainActivity : AppCompatActivity() {
 
         @JavascriptInterface
         fun getSessionToken(): String = engineService?.daemon?.sessionToken ?: ""
+
+        @JavascriptInterface
+        fun reloadDesktop() {
+            val svc = engineService ?: return
+            runOnUiThread {
+                webView.clearCache(true)
+                webView.loadUrl("http://127.0.0.1:${svc.daemon.port}/auth/bootstrap?token=${svc.daemon.sessionToken}")
+            }
+        }
 
         @JavascriptInterface
         fun openBrowser(url: String) {
@@ -247,22 +263,16 @@ class MainActivity : AppCompatActivity() {
         @JavascriptInterface
         fun openBatterySettings() {
             runOnUiThread {
-                runCatching {
-                    startActivity(Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS))
-                }.onFailure {
-                    startActivity(Intent(Settings.ACTION_SETTINGS))
-                }
+                runCatching { startActivity(Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS)) }
+                    .onFailure { startActivity(Intent(Settings.ACTION_SETTINGS)) }
             }
         }
 
         @JavascriptInterface
         fun openDeveloperOptions() {
             runOnUiThread {
-                runCatching {
-                    startActivity(Intent(Settings.ACTION_APPLICATION_DEVELOPMENT_SETTINGS))
-                }.onFailure {
-                    startActivity(Intent(Settings.ACTION_SETTINGS))
-                }
+                runCatching { startActivity(Intent(Settings.ACTION_APPLICATION_DEVELOPMENT_SETTINGS)) }
+                    .onFailure { startActivity(Intent(Settings.ACTION_SETTINGS)) }
             }
         }
 

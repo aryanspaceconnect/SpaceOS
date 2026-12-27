@@ -1,14 +1,13 @@
 import React, { useEffect, useState } from 'react';
-import { Download, CheckCircle2, AlertTriangle, X } from 'lucide-react';
 import { getApiClient, type BootstrapStatus } from '../api/client';
 import { useOsStore } from '../state/osStore';
 
 const PACKS = [
   { id: 'dev', label: 'Dev Essentials', desc: 'git, gcc, python3, vim, tmux, ripgrep, sqlite3, ssh' },
-  { id: 'node22', label: 'Node.js 22 + pnpm + sqlite3', desc: 'Ready for TypeScript, React & Project Zero' },
-  { id: 'postgres16', label: 'PostgreSQL 16 (SCRAM Auth)', desc: 'Full relational DB with random 256-bit password' },
-  { id: 'codeserver', label: 'VS Code (code-server ARM64)', desc: 'Full VS Code IDE running locally inside SpaceOS' },
-  { id: 'qemu', label: 'Virtual Machines (QEMU ARM64)', desc: 'Create real separate-kernel Linux VMs (supports bwrap/Docker)' },
+  { id: 'node22', label: 'Node.js 22 & TypeScript', desc: 'Node 22 LTS, npm, pnpm, tsx, sqlite3' },
+  { id: 'postgres16', label: 'PostgreSQL 16', desc: 'Relational database with SCRAM-SHA-256 auth' },
+  { id: 'codeserver', label: 'VS Code (code-server)', desc: 'Full local VS Code IDE on 127.0.0.1:8080' },
+  { id: 'qemu', label: 'Virtual Machines (QEMU)', desc: 'Real separate-kernel Alpine Linux VMs' },
 ];
 
 export const SetupAssistant: React.FC = () => {
@@ -18,10 +17,9 @@ export const SetupAssistant: React.FC = () => {
 
   const poll = async () => {
     try {
-      const s = await getApiClient().bootstrapStatus();
-      setStatus(s);
+      setStatus(await getApiClient().bootstrapStatus());
     } catch {
-      // preview mode
+      // ignore transient error
     }
   };
 
@@ -55,64 +53,56 @@ export const SetupAssistant: React.FC = () => {
   };
 
   return (
-    <div className="modal-overlay">
-      <div className="modal-card" style={{ width: 'min(620px, 100%)' }}>
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 10 }}>
-          <h3 style={{ margin: 0 }}>SpaceOS Setup Assistant</h3>
-          <button className="menu-btn" onClick={() => setSetupOpen(false)}>
-            <X size={16} />
+    <div className="modal-overlay" onClick={() => setSetupOpen(false)}>
+      <div className="modal-card" style={{ width: 'min(600px, 100%)' }} onClick={(e) => e.stopPropagation()}>
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 4 }}>
+          <h3 style={{ margin: 0, fontSize: 17, fontWeight: 600, letterSpacing: '-0.02em' }}>
+            Software Packs
+          </h3>
+          <button className="btn btn-subtle" onClick={() => setSetupOpen(false)}>
+            Close
           </button>
         </div>
-        <p style={{ color: 'var(--text-muted)', fontSize: 12.5, marginTop: 0 }}>
-          Bootstrap an isolated <strong>Ubuntu 24.04 LTS ARM64</strong> userspace strictly inside the app sandbox (zero Android storage access).
+        <p style={{ color: 'var(--text-secondary)', fontSize: 12.5, marginTop: 0, marginBottom: 14 }}>
+          Isolated Ubuntu 24.04.5 LTS ARM64 installed strictly inside the SpaceOS sandbox.
         </p>
 
-        {err && (
-          <div style={{ color: '#fca5a5', fontSize: 12, marginBottom: 8, display: 'flex', gap: 6, alignItems: 'center' }}>
-            <AlertTriangle size={14} /> {err}
-          </div>
-        )}
+        {err && <div style={{ color: 'var(--danger)', fontSize: 12, marginBottom: 10 }}>{err}</div>}
 
-        <div className="btn" style={{ width: '100%', justifyContent: 'space-between', marginBottom: 12, cursor: 'default' }}>
-          <div>
-            <strong>Base OS: Ubuntu 24.04 ARM64</strong>
-            <div style={{ fontSize: 11.5, color: 'var(--text-muted)' }}>
-              {status ? `${status.stage} (${status.progress}%)` : 'Connect on tablet to download & verify SHA-256'}
+        <div className="group-card" style={{ marginBottom: 14 }}>
+          <div className="group-row">
+            <div>
+              <div className="group-label">Base OS — Ubuntu 24.04.5 ARM64</div>
+              <div className="group-desc">
+                {status ? `${status.stage} · ${status.progress}%` : 'Ready to download (SHA-256 verified)'}
+              </div>
             </div>
+            {status?.rootfsReady ? (
+              <span style={{ color: 'var(--ok)', fontSize: 12.5, fontWeight: 600 }}>Installed</span>
+            ) : (
+              <button className="btn btn-primary" disabled={status?.busy} onClick={startRootfs}>
+                {status?.busy ? 'Installing…' : 'Install'}
+              </button>
+            )}
           </div>
-          {status?.rootfsReady ? (
-            <span style={{ color: '#28c840', display: 'inline-flex', alignItems: 'center', gap: 5 }}>
-              <CheckCircle2 size={16} /> Installed
-            </span>
-          ) : (
-            <button className="btn btn-primary" disabled={status?.busy} onClick={startRootfs}>
-              <Download size={14} /> {status?.busy ? 'Installing…' : 'Install OS'}
-            </button>
+          {status?.busy && (
+            <div style={{ height: 3, background: 'var(--hairline)' }}>
+              <div style={{ width: `${status.progress}%`, height: '100%', background: 'var(--accent)', transition: 'width 200ms ease-out' }} />
+            </div>
           )}
         </div>
 
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+        <div className="group-card">
           {PACKS.map((p) => {
             const installed = status?.installedPacks.includes(p.id) ?? false;
             return (
-              <div
-                key={p.id}
-                style={{
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'space-between',
-                  padding: '8px 10px',
-                  borderRadius: 10,
-                  background: 'var(--surface-alt)',
-                  border: '1px solid var(--glass-border)',
-                }}
-              >
+              <div key={p.id} className="group-row">
                 <div>
-                  <div style={{ fontWeight: 600, fontSize: 12.5 }}>{p.label}</div>
-                  <div style={{ fontSize: 11, color: 'var(--text-muted)' }}>{p.desc}</div>
+                  <div className="group-label">{p.label}</div>
+                  <div className="group-desc">{p.desc}</div>
                 </div>
                 {installed ? (
-                  <span style={{ color: '#28c840', fontSize: 12 }}>Installed</span>
+                  <span style={{ color: 'var(--ok)', fontSize: 12.5, fontWeight: 600 }}>Installed</span>
                 ) : (
                   <button
                     className="btn"

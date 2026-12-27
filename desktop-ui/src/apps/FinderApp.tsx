@@ -1,30 +1,27 @@
 import React, { useEffect, useState } from 'react';
-import {
-  Folder,
-  FileText,
-  Home,
-  Download,
-  Trash2,
-  FolderPlus,
-  FilePlus,
-  Upload,
-  RefreshCw,
-  Code2,
-  Terminal,
-  Archive,
-} from 'lucide-react';
 import { getApiClient, type FsEntry } from '../api/client';
 import { useWindowStore } from '../state/windowStore';
 
-const SIDEBAR = [
-  { label: 'Home', path: '/home/space', icon: <Home size={14} /> },
-  { label: 'Desktop', path: '/home/space/Desktop', icon: <Folder size={14} /> },
-  { label: 'Documents', path: '/home/space/Documents', icon: <FileText size={14} /> },
-  { label: 'Projects', path: '/home/space/Projects', icon: <Code2 size={14} /> },
-  { label: 'VMs', path: '/home/space/VMs', icon: <Archive size={14} /> },
-  { label: 'Downloads', path: '/home/space/Downloads', icon: <Download size={14} /> },
-  { label: 'Trash', path: '/home/space/.Trash', icon: <Trash2 size={14} /> },
+const LOCATIONS = [
+  { label: 'Home', path: '/home/space' },
+  { label: 'Desktop', path: '/home/space/Desktop' },
+  { label: 'Documents', path: '/home/space/Documents' },
+  { label: 'Projects', path: '/home/space/Projects' },
+  { label: 'VMs', path: '/home/space/VMs' },
+  { label: 'Downloads', path: '/home/space/Downloads' },
+  { label: 'Trash', path: '/home/space/.Trash' },
 ];
+
+function fmtBytes(n: number): string {
+  if (n < 1024) return `${n} B`;
+  if (n < 1024 * 1024) return `${(n / 1024).toFixed(1)} KB`;
+  return `${(n / (1024 * 1024)).toFixed(1)} MB`;
+}
+
+function fmtDate(ms: number): string {
+  if (!ms) return '—';
+  return new Date(ms).toLocaleDateString([], { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' });
+}
 
 export const FinderApp: React.FC = () => {
   const { openWindow } = useWindowStore();
@@ -38,8 +35,7 @@ export const FinderApp: React.FC = () => {
     setCwd(path);
     setSelected(null);
     try {
-      const list = await getApiClient().listDir(path);
-      setEntries(list);
+      setEntries(await getApiClient().listDir(path));
     } catch (e) {
       setEntries([]);
       setError((e as Error).message);
@@ -51,7 +47,7 @@ export const FinderApp: React.FC = () => {
   }, []);
 
   const createFolder = async () => {
-    const name = prompt('New folder name:');
+    const name = prompt('New folder name');
     if (!name?.trim()) return;
     try {
       await getApiClient().mkdir(`${cwd}/${name.trim()}`);
@@ -62,7 +58,7 @@ export const FinderApp: React.FC = () => {
   };
 
   const createFile = async () => {
-    const name = prompt('New file name:');
+    const name = prompt('New file name');
     if (!name?.trim()) return;
     try {
       await getApiClient().writeFile(`${cwd}/${name.trim()}`, '');
@@ -102,32 +98,15 @@ export const FinderApp: React.FC = () => {
 
   return (
     <div style={{ display: 'flex', flex: 1, minHeight: 0 }}>
-      <aside
-        style={{
-          width: 158,
-          background: 'var(--surface-alt)',
-          borderRight: '1px solid var(--glass-border)',
-          padding: 8,
-          display: 'flex',
-          flexDirection: 'column',
-          gap: 2,
-        }}
-      >
-        <div style={{ fontSize: 10.5, color: 'var(--text-muted)', padding: '4px 8px', fontWeight: 600 }}>
-          FAVORITES
-        </div>
-        {SIDEBAR.map((item) => (
+      <aside className="sidebar" style={{ width: 164 }}>
+        <div className="sidebar-section">Favorites</div>
+        {LOCATIONS.map((item) => (
           <button
             key={item.path}
-            className={`menu-btn`}
-            style={{
-              width: '100%',
-              padding: '6px 8px',
-              background: cwd === item.path ? 'rgba(56,189,248,0.22)' : 'transparent',
-            }}
+            className={`sidebar-item ${cwd === item.path ? 'sidebar-item-active' : ''}`}
             onClick={() => load(item.path)}
           >
-            {item.icon} {item.label}
+            {item.label}
           </button>
         ))}
       </aside>
@@ -137,99 +116,118 @@ export const FinderApp: React.FC = () => {
           style={{
             display: 'flex',
             alignItems: 'center',
-            gap: 6,
-            padding: '7px 10px',
-            borderBottom: '1px solid var(--glass-border)',
-            flexWrap: 'wrap',
+            justifyContent: 'space-between',
+            gap: 8,
+            padding: '10px 14px',
+            borderBottom: '0.5px solid var(--hairline)',
           }}
         >
-          <span style={{ fontFamily: 'var(--font-mono)', fontSize: 11.5, flex: 1, overflow: 'hidden', textOverflow: 'ellipsis' }}>
+          <span className="mono" style={{ fontSize: 12, color: 'var(--text-secondary)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
             {cwd}
           </span>
-          <button className="btn" onClick={() => load(cwd)} title="Refresh">
-            <RefreshCw size={13} />
-          </button>
-          <button className="btn" onClick={createFolder} title="New Folder">
-            <FolderPlus size={13} />
-          </button>
-          <button className="btn" onClick={createFile} title="New File">
-            <FilePlus size={13} />
-          </button>
-          <button
-            className="btn"
-            title="Import file from tablet via SAF"
-            onClick={() => window.SpaceOsBridge?.importFileSaf()}
-          >
-            <Upload size={13} /> Import
-          </button>
-          <button
-            className="btn"
-            title="Open Terminal here"
-            onClick={() => openWindow('terminal', 'Terminal — bash', { cwd })}
-          >
-            <Terminal size={13} />
-          </button>
-          {selected && selected.name.endsWith('.zip') && (
-            <button className="btn" onClick={unzipSelected}>
-              Unzip
-            </button>
-          )}
-          {selected && (
-            <button className="btn btn-danger" onClick={trashSelected}>
-              <Trash2 size={13} />
-            </button>
-          )}
+          <div style={{ display: 'flex', gap: 6, flexShrink: 0 }}>
+            <button className="btn" onClick={createFolder}>New Folder</button>
+            <button className="btn" onClick={createFile}>New File</button>
+            <button className="btn" onClick={() => window.SpaceOsBridge?.importFileSaf()}>Import</button>
+            <button className="btn" onClick={() => openWindow('terminal', 'Terminal', { cwd })}>Terminal</button>
+            <button className="btn btn-subtle" onClick={() => load(cwd)}>Refresh</button>
+          </div>
         </div>
 
         {error && (
-          <div style={{ padding: '6px 12px', fontSize: 12, color: '#fca5a5', borderBottom: '1px solid var(--glass-border)' }}>
+          <div style={{ padding: '8px 14px', fontSize: 12, color: 'var(--danger)', borderBottom: '0.5px solid var(--hairline)' }}>
             {error}
           </div>
         )}
 
-        <div style={{ flex: 1, overflow: 'auto', padding: 8 }}>
+        <div
+          style={{
+            display: 'grid',
+            gridTemplateColumns: '1fr 84px 96px 148px',
+            padding: '7px 14px',
+            fontSize: 11,
+            fontWeight: 600,
+            color: 'var(--text-tertiary)',
+            borderBottom: '0.5px solid var(--hairline)',
+          }}
+        >
+          <span>Name</span>
+          <span>Kind</span>
+          <span style={{ textAlign: 'right' }}>Size</span>
+          <span style={{ textAlign: 'right' }}>Modified</span>
+        </div>
+
+        <div style={{ flex: 1, overflow: 'auto' }}>
           {entries.length === 0 ? (
-            <div style={{ padding: 28, textAlign: 'center', color: 'var(--text-muted)', fontSize: 12.5 }}>
-              Folder is empty. Create a file/folder or click <strong>Import</strong> to add files via Android&apos;s picker.
+            <div style={{ padding: 48, textAlign: 'center', color: 'var(--text-tertiary)', fontSize: 13 }}>
+              No items in this folder.
             </div>
           ) : (
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(112px, 1fr))', gap: 8 }}>
-              {entries.map((entry) => {
-                const isSel = selected?.path === entry.path;
-                return (
-                  <button
-                    key={entry.path}
-                    className="btn"
-                    style={{
-                      flexDirection: 'column',
-                      padding: 10,
-                      textAlign: 'center',
-                      background: isSel ? 'rgba(56,189,248,0.22)' : 'transparent',
-                      borderColor: isSel ? 'var(--accent)' : 'transparent',
-                    }}
-                    onClick={() => setSelected(entry)}
-                    onDoubleClick={() => openEntry(entry)}
-                  >
-                    {entry.isDirectory ? (
-                      <Folder size={28} color="#38bdf8" />
-                    ) : (
-                      <FileText size={28} color="var(--text-muted)" />
-                    )}
-                    <span
-                      style={{
-                        fontSize: 11.5,
-                        wordBreak: 'break-word',
-                        maxWidth: '100%',
-                      }}
-                    >
-                      {entry.name}
-                    </span>
-                  </button>
-                );
-              })}
-            </div>
+            entries.map((entry, idx) => {
+              const isSel = selected?.path === entry.path;
+              return (
+                <button
+                  key={entry.path}
+                  onClick={() => setSelected(entry)}
+                  onDoubleClick={() => openEntry(entry)}
+                  style={{
+                    width: '100%',
+                    display: 'grid',
+                    gridTemplateColumns: '1fr 84px 96px 148px',
+                    padding: '9px 14px',
+                    border: 'none',
+                    fontFamily: 'inherit',
+                    fontSize: 13,
+                    textAlign: 'left',
+                    color: 'var(--text)',
+                    cursor: 'pointer',
+                    background: isSel
+                      ? 'var(--accent-soft)'
+                      : idx % 2 === 1
+                        ? 'rgba(128,128,128,0.03)'
+                        : 'transparent',
+                  }}
+                >
+                  <span style={{ fontWeight: entry.isDirectory ? 600 : 400, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                    {entry.name}
+                  </span>
+                  <span style={{ color: 'var(--text-secondary)', fontSize: 12 }}>
+                    {entry.isDirectory ? 'Folder' : 'File'}
+                  </span>
+                  <span className="tabular" style={{ textAlign: 'right', color: 'var(--text-secondary)', fontSize: 12 }}>
+                    {entry.isDirectory ? '—' : fmtBytes(entry.size)}
+                  </span>
+                  <span className="tabular" style={{ textAlign: 'right', color: 'var(--text-tertiary)', fontSize: 11.5 }}>
+                    {fmtDate(entry.modifiedAt)}
+                  </span>
+                </button>
+              );
+            })
           )}
         </div>
+
+        {selected && (
+          <div
+            style={{
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'space-between',
+              padding: '8px 14px',
+              borderTop: '0.5px solid var(--hairline)',
+              background: 'var(--win-sidebar)',
+              fontSize: 12,
+            }}
+          >
+            <span style={{ color: 'var(--text-secondary)' }}>{selected.name}</span>
+            <div style={{ display: 'flex', gap: 6 }}>
+              <button className="btn" onClick={() => openEntry(selected)}>Open</button>
+              {selected.name.endsWith('.zip') && (
+                <button className="btn" onClick={unzipSelected}>Extract</button>
+              )}
+              <button className="btn btn-danger" onClick={trashSelected}>Move to Trash</button>
+            </div>
+          </div>
+        )}
       </div>
     </div>
   );

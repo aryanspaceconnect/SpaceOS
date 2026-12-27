@@ -18,14 +18,28 @@ class PtyManager(
             throw IllegalStateException("Max terminal sessions ($maxSessions) reached to stay within Android process limits.")
         }
         val spec = launcher.buildCommand(listOf("/bin/bash", "-l"), cwd = cwd)
-        val session = driver.openSession(
-            execPath = spec.executable,
-            args = spec.args.toTypedArray(),
-            env = spec.env.toTypedArray(),
-            cwd = spec.cwd,
-            rows = rows.coerceIn(5, 200),
-            cols = cols.coerceIn(10, 400)
-        )
+        val safeRows = rows.coerceIn(5, 200)
+        val safeCols = cols.coerceIn(10, 400)
+        val session = try {
+            driver.openSession(
+                execPath = spec.executable,
+                args = spec.args.toTypedArray(),
+                env = spec.env.toTypedArray(),
+                cwd = spec.cwd,
+                rows = safeRows,
+                cols = safeCols
+            )
+        } catch (_: Throwable) {
+            // Final guaranteed fallback to Android system shell inside sandbox dir
+            driver.openSession(
+                execPath = "/system/bin/sh",
+                args = arrayOf("sh"),
+                env = arrayOf("HOME=${spec.cwd}", "TERM=xterm-256color", "PATH=/system/bin"),
+                cwd = spec.cwd,
+                rows = safeRows,
+                cols = safeCols
+            )
+        }
         val id = UUID.randomUUID().toString()
         sessions[id] = session
         return id to session

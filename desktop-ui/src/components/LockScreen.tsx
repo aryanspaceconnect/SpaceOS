@@ -1,5 +1,4 @@
 import React, { useState } from 'react';
-import { Lock } from 'lucide-react';
 import { useOsStore, verifyPin } from '../state/osStore';
 
 export const LockScreen: React.FC = () => {
@@ -20,27 +19,28 @@ export const LockScreen: React.FC = () => {
   };
 
   return (
-    <div className="modal-overlay" style={{ zIndex: 99999, background: 'rgba(6, 10, 20, 0.86)' }}>
-      <div className="modal-card" style={{ width: 320, textAlign: 'center' }}>
-        <Lock size={28} color="#38bdf8" />
-        <h3 style={{ margin: '10px 0 4px' }}>SpaceOS Locked</h3>
-        <p style={{ fontSize: 12, color: 'var(--text-muted)', marginTop: 0 }}>
-          {pinHash ? 'Enter your SpaceOS PIN to resume.' : 'Tap Unlock to return to desktop.'}
-        </p>
+    <div className="modal-overlay" style={{ zIndex: 99999, background: 'rgba(6, 7, 10, 0.84)' }}>
+      <div className="modal-card" style={{ width: 320, textAlign: 'center', padding: 26 }}>
+        <div style={{ fontSize: 22, fontWeight: 700, letterSpacing: '-0.03em', marginBottom: 6 }}>
+          SpaceOS
+        </div>
+        <div style={{ fontSize: 12.5, color: 'var(--text-secondary)', marginBottom: 16 }}>
+          {pinHash ? 'Enter your PIN to unlock.' : 'Locked. Tap Unlock to resume.'}
+        </div>
         {pinHash && (
           <input
             type="password"
             className="input"
-            style={{ width: '100%', textAlign: 'center', marginBottom: 8 }}
+            style={{ width: '100%', textAlign: 'center', marginBottom: 10 }}
             placeholder="PIN"
             value={pin}
             onChange={(e) => setPin(e.target.value)}
             onKeyDown={(e) => e.key === 'Enter' && unlock()}
           />
         )}
-        {error && <div style={{ color: '#fca5a5', fontSize: 12, marginBottom: 8 }}>{error}</div>}
-        <button className="btn btn-primary" style={{ width: '100%', justifyContent: 'center' }} onClick={unlock}>
-          Unlock Desktop
+        {error && <div style={{ color: 'var(--danger)', fontSize: 12, marginBottom: 8 }}>{error}</div>}
+        <button className="btn btn-primary" style={{ width: '100%' }} onClick={unlock}>
+          Unlock
         </button>
       </div>
     </div>

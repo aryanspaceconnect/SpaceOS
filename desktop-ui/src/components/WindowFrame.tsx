@@ -1,5 +1,4 @@
 import React, { useRef } from 'react';
-import { Columns2 } from 'lucide-react';
 import { useWindowStore, type DesktopWindow } from '../state/windowStore';
 
 interface WindowFrameProps {
@@ -52,7 +51,7 @@ export const WindowFrame: React.FC<WindowFrameProps> = ({ win, children }) => {
       moveResizeWindow(win.id, {
         ...d.origin,
         x: Math.min(Math.max(0, d.origin.x + dx), Math.max(0, vw - 120)),
-        y: Math.min(Math.max(28, d.origin.y + dy), Math.max(28, vh - 48)),
+        y: Math.min(Math.max(30, d.origin.y + dy), Math.max(30, vh - 48)),
       });
     } else {
       moveResizeWindow(win.id, {
@@ -69,14 +68,13 @@ export const WindowFrame: React.FC<WindowFrameProps> = ({ win, children }) => {
 
   return (
     <section
-      className="win-frame"
+      className={`win-frame ${isActive ? '' : 'win-frame-inactive'}`}
       style={{
         left: win.rect.x,
         top: win.rect.y,
         width: win.rect.width,
         height: win.rect.height,
         zIndex: win.zIndex,
-        opacity: isActive ? 1 : 0.96,
       }}
       onPointerDown={() => {
         if (!isActive) focusWindow(win.id);
@@ -90,38 +88,29 @@ export const WindowFrame: React.FC<WindowFrameProps> = ({ win, children }) => {
         onDoubleClick={() => toggleMaximizeWindow(win.id, window.innerWidth, window.innerHeight)}
       >
         <div className="traffic-lights">
-          <button
-            className="tl tl-close"
-            aria-label="Close window"
-            onClick={() => closeWindow(win.id)}
-          />
-          <button
-            className="tl tl-min"
-            aria-label="Minimize window"
-            onClick={() => minimizeWindow(win.id)}
-          />
+          <button className="tl tl-close" aria-label="Close" onClick={() => closeWindow(win.id)} />
+          <button className="tl tl-min" aria-label="Minimize" onClick={() => minimizeWindow(win.id)} />
           <button
             className="tl tl-max"
-            aria-label="Maximize window"
+            aria-label="Maximize"
             onClick={() => toggleMaximizeWindow(win.id, window.innerWidth, window.innerHeight)}
           />
         </div>
         <div className="win-title">{win.title}</div>
-        <div style={{ display: 'flex', gap: 4 }}>
+        <div className="win-tile-actions">
           <button
-            className="menu-btn"
-            title="Tile Left"
+            className="btn btn-subtle"
+            style={{ padding: '2px 7px', fontSize: 11 }}
             onClick={() => snapWindow(win.id, 'left', window.innerWidth, window.innerHeight)}
           >
-            <Columns2 size={12} />
+            L
           </button>
           <button
-            className="menu-btn"
-            title="Tile Right"
+            className="btn btn-subtle"
+            style={{ padding: '2px 7px', fontSize: 11 }}
             onClick={() => snapWindow(win.id, 'right', window.innerWidth, window.innerHeight)}
-            style={{ transform: 'scaleX(-1)' }}
           >
-            <Columns2 size={12} />
+            R
           </button>
         </div>
       </div>

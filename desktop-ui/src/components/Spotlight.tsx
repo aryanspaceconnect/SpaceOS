@@ -1,16 +1,15 @@
 import React, { useMemo, useState } from 'react';
-import { Search } from 'lucide-react';
 import { useOsStore } from '../state/osStore';
 import { useWindowStore, type AppId } from '../state/windowStore';
 
 const COMMANDS: { label: string; appId: AppId; hint: string }[] = [
-  { label: 'Finder', appId: 'finder', hint: 'Isolated File Manager' },
-  { label: 'Terminal — bash', appId: 'terminal', hint: 'Ubuntu ARM64 Shell' },
+  { label: 'Files', appId: 'finder', hint: 'Isolated File Manager' },
+  { label: 'Terminal', appId: 'terminal', hint: 'Ubuntu ARM64 Shell' },
   { label: 'Code Editor', appId: 'editor', hint: 'Built-in Editor & VS Code' },
-  { label: 'VM Manager', appId: 'vms', hint: 'QEMU Linux Virtual Machines' },
-  { label: 'App Hub (Project Zero)', appId: 'apps', hint: 'Services, Postgres & Hux' },
-  { label: 'Activity Monitor', appId: 'monitor', hint: 'RAM, Disk & Processes' },
-  { label: 'Settings', appId: 'settings', hint: 'Packs, HyperOS 2 & Backups' },
+  { label: 'Virtual Machines', appId: 'vms', hint: 'QEMU Linux VMs' },
+  { label: 'Services', appId: 'apps', hint: 'Project Zero, Postgres & Apps' },
+  { label: 'Activity Monitor', appId: 'monitor', hint: 'Memory, Storage & Processes' },
+  { label: 'System Settings', appId: 'settings', hint: 'Updates, Packs & HyperOS 2' },
 ];
 
 export const Spotlight: React.FC = () => {
@@ -29,40 +28,50 @@ export const Spotlight: React.FC = () => {
 
   return (
     <div className="modal-overlay" onClick={() => setSpotlightOpen(false)}>
-      <div className="modal-card" onClick={(e) => e.stopPropagation()} style={{ padding: 14 }}>
-        <div style={{ display: 'flex', alignItems: 'center', gap: 10, paddingBottom: 10 }}>
-          <Search size={18} color="#38bdf8" />
-          <input
-            autoFocus
-            className="input"
-            style={{ flex: 1, fontSize: 15 }}
-            placeholder="Spotlight Search — open app or command…"
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
-            onKeyDown={(e) => {
-              if (e.key === 'Escape') setSpotlightOpen(false);
-              if (e.key === 'Enter' && filtered[0]) {
-                openWindow(filtered[0].appId, filtered[0].label);
-                setSpotlightOpen(false);
-                setQuery('');
-              }
-            }}
-          />
-        </div>
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
-          {filtered.map((c) => (
+      <div
+        className="modal-card"
+        onClick={(e) => e.stopPropagation()}
+        style={{ width: 'min(540px, 100%)', padding: 14, borderRadius: 16 }}
+      >
+        <input
+          autoFocus
+          className="input"
+          style={{
+            width: '100%',
+            fontSize: 18,
+            fontWeight: 400,
+            padding: '10px 14px',
+            borderColor: 'transparent',
+            background: 'transparent',
+            boxShadow: 'none',
+          }}
+          placeholder="Search SpaceOS…"
+          value={query}
+          onChange={(e) => setQuery(e.target.value)}
+          onKeyDown={(e) => {
+            if (e.key === 'Escape') setSpotlightOpen(false);
+            if (e.key === 'Enter' && filtered[0]) {
+              openWindow(filtered[0].appId, filtered[0].label);
+              setSpotlightOpen(false);
+              setQuery('');
+            }
+          }}
+        />
+        <div style={{ height: 0.5, background: 'var(--hairline)', margin: '4px 0 8px' }} />
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+          {filtered.map((c, idx) => (
             <button
               key={c.appId}
-              className="btn"
-              style={{ justifyContent: 'space-between', padding: '10px 12px' }}
+              className={`sidebar-item ${idx === 0 && query ? 'sidebar-item-active' : ''}`}
+              style={{ padding: '9px 12px' }}
               onClick={() => {
                 openWindow(c.appId, c.label);
                 setSpotlightOpen(false);
                 setQuery('');
               }}
             >
-              <span>{c.label}</span>
-              <span style={{ color: 'var(--text-muted)', fontSize: 11.5 }}>{c.hint}</span>
+              <span style={{ fontWeight: 500, color: 'var(--text)' }}>{c.label}</span>
+              <span style={{ fontSize: 11.5, color: 'var(--text-tertiary)' }}>{c.hint}</span>
             </button>
           ))}
         </div>

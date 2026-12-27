@@ -6,7 +6,6 @@ import { python } from '@codemirror/lang-python';
 import { json } from '@codemirror/lang-json';
 import { markdown } from '@codemirror/lang-markdown';
 import { oneDark } from '@codemirror/theme-one-dark';
-import { Save, ExternalLink } from 'lucide-react';
 import { getApiClient } from '../api/client';
 
 function langExt(path: string) {
@@ -41,9 +40,9 @@ export const EditorApp: React.FC<EditorAppProps> = ({ initialPath }) => {
     try {
       const res = await getApiClient().readFile(target);
       mountEditor(res.content, target);
-      setStatus(`Loaded ${res.size} bytes`);
+      setStatus(`${res.size} bytes`);
     } catch (e) {
-      mountEditor(`// New file: ${target}\n`, target);
+      mountEditor(`// ${target}\n`, target);
       setStatus((e as Error).message);
     }
   };
@@ -55,7 +54,7 @@ export const EditorApp: React.FC<EditorAppProps> = ({ initialPath }) => {
       await getApiClient().writeFile(path, content);
       setStatus('Saved');
     } catch (e) {
-      setStatus(`Error: ${(e as Error).message}`);
+      setStatus((e as Error).message);
     }
   };
 
@@ -68,11 +67,8 @@ export const EditorApp: React.FC<EditorAppProps> = ({ initialPath }) => {
 
   const openVsCode = () => {
     const url = 'http://127.0.0.1:8080';
-    if (window.SpaceOsBridge) {
-      window.SpaceOsBridge.openBrowser(url);
-    } else {
-      window.open(url, '_blank');
-    }
+    if (window.SpaceOsBridge) window.SpaceOsBridge.openBrowser(url);
+    else window.open(url, '_blank');
   };
 
   return (
@@ -81,30 +77,31 @@ export const EditorApp: React.FC<EditorAppProps> = ({ initialPath }) => {
         style={{
           display: 'flex',
           alignItems: 'center',
-          gap: 6,
-          padding: '6px 10px',
-          borderBottom: '1px solid var(--glass-border)',
+          gap: 8,
+          padding: '8px 12px',
+          borderBottom: '0.5px solid var(--hairline)',
         }}
       >
         <input
-          className="input"
-          style={{ flex: 1, fontFamily: 'var(--font-mono)', fontSize: 12 }}
+          className="input mono"
+          style={{ flex: 1, fontSize: 12 }}
           value={path}
           onChange={(e) => setPath(e.target.value)}
           onKeyDown={(e) => e.key === 'Enter' && openFile(path)}
         />
-        <button className="btn" onClick={() => openFile(path)}>
-          Open
-        </button>
-        <button className="btn btn-primary" onClick={saveFile}>
-          <Save size={13} /> Save
-        </button>
-        <button className="btn" title="Open full VS Code (code-server)" onClick={openVsCode}>
-          <ExternalLink size={13} /> VS Code
-        </button>
+        <button className="btn" onClick={() => openFile(path)}>Open</button>
+        <button className="btn btn-primary" onClick={saveFile}>Save</button>
+        <button className="btn" onClick={openVsCode}>VS Code</button>
       </div>
       <div ref={hostRef} style={{ flex: 1, minHeight: 0, overflow: 'auto', background: '#282c34' }} />
-      <div style={{ fontSize: 11, color: 'var(--text-muted)', padding: '3px 10px', borderTop: '1px solid var(--glass-border)' }}>
+      <div
+        style={{
+          fontSize: 11.5,
+          color: 'var(--text-tertiary)',
+          padding: '4px 12px',
+          borderTop: '0.5px solid var(--hairline)',
+        }}
+      >
         {status}
       </div>
     </div>

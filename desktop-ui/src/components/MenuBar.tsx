@@ -1,5 +1,4 @@
 import React, { useEffect, useState } from 'react';
-import { Search, SlidersHorizontal, Lock, HardDrive, Cpu, Sparkles } from 'lucide-react';
 import { useOsStore } from '../state/osStore';
 import { useWindowStore } from '../state/windowStore';
 import type { SystemStats } from '../api/client';
@@ -22,18 +21,15 @@ export const MenuBar: React.FC<MenuBarProps> = ({ stats, engineOnline, onOpenSet
   }, []);
 
   const activeWin = windows.find((w) => w.id === activeId);
-  const activeLabel = activeWin ? activeWin.title.split('—')[0].trim() : 'Finder';
+  const activeLabel = activeWin ? activeWin.title.split('—')[0].trim() : 'Files';
 
   return (
     <header className="menubar">
       <div className="menubar-group" style={{ position: 'relative' }}>
         <button
-          className="menu-btn"
-          style={{ fontWeight: 700 }}
+          className="menu-item menu-brand"
           onClick={() => setMenuOpen((v) => !v)}
-          aria-label="SpaceOS Menu"
         >
-          <Sparkles size={13} color="#38bdf8" />
           SpaceOS
         </button>
         {menuOpen && (
@@ -41,38 +37,38 @@ export const MenuBar: React.FC<MenuBarProps> = ({ stats, engineOnline, onOpenSet
             className="modal-card"
             style={{
               position: 'absolute',
-              top: 28,
+              top: 32,
               left: 0,
-              width: 220,
+              width: 224,
               padding: 6,
-              borderRadius: 10,
+              borderRadius: 12,
               zIndex: 9999,
               display: 'flex',
               flexDirection: 'column',
-              gap: 2,
+              gap: 1,
             }}
             onMouseLeave={() => setMenuOpen(false)}
           >
             <button
-              className="menu-btn"
+              className="sidebar-item"
               onClick={() => {
                 setMenuOpen(false);
-                openWindow('settings', 'Settings');
+                openWindow('settings', 'System Settings');
               }}
             >
               System Settings…
             </button>
             <button
-              className="menu-btn"
+              className="sidebar-item"
               onClick={() => {
                 setMenuOpen(false);
                 onOpenSetup();
               }}
             >
-              Setup Assistant / OS Packs…
+              Software Packs…
             </button>
             <button
-              className="menu-btn"
+              className="sidebar-item"
               onClick={() => {
                 setMenuOpen(false);
                 openWindow('monitor', 'Activity Monitor');
@@ -80,67 +76,61 @@ export const MenuBar: React.FC<MenuBarProps> = ({ stats, engineOnline, onOpenSet
             >
               Activity Monitor
             </button>
-            <div style={{ height: 1, background: 'var(--glass-border)', margin: '3px 4px' }} />
+            <div style={{ height: 0.5, background: 'var(--hairline)', margin: '4px 8px' }} />
             <button
-              className="menu-btn"
+              className="sidebar-item"
               onClick={() => {
                 setMenuOpen(false);
                 setLocked(true);
               }}
             >
-              <Lock size={12} /> Lock Desktop
+              Lock Screen
             </button>
           </div>
         )}
-        <span style={{ fontWeight: 600, fontSize: 12.5 }}>{activeLabel}</span>
-        <button className="menu-btn" onClick={() => openWindow('finder', 'Finder')}>
+        <span className="menu-item menu-active-app" style={{ cursor: 'default' }}>
+          {activeLabel}
+        </span>
+        <button className="menu-item" onClick={() => openWindow('finder', 'Files')}>
           File
         </button>
-        <button className="menu-btn" onClick={() => openWindow('terminal', 'Terminal — bash')}>
+        <button className="menu-item" onClick={() => openWindow('terminal', 'Terminal')}>
           Shell
         </button>
-        <button className="menu-btn" onClick={() => openWindow('vms', 'VM Manager')}>
-          VMs
+        <button className="menu-item" onClick={() => openWindow('vms', 'Virtual Machines')}>
+          Machines
+        </button>
+        <button className="menu-item" onClick={() => openWindow('apps', 'Services')}>
+          Services
         </button>
       </div>
 
       <div className="menubar-group">
-        <span
-          className="menu-btn"
-          title={engineOnline ? 'Isolated Linux Engine Connected' : 'UI Preview / Offline Mode'}
+        <button
+          className="menu-item menu-status"
           onClick={() => openWindow('monitor', 'Activity Monitor')}
         >
           <span
-            className="status-dot"
-            style={{ background: engineOnline ? '#28c840' : '#f59e0b' }}
+            className="status-pill-dot"
+            style={{ background: engineOnline ? 'var(--ok)' : 'var(--warn)' }}
           />
-          {engineOnline ? 'Linux Ready' : 'Preview'}
-        </span>
+          {engineOnline ? 'Online' : 'Offline'}
+        </button>
         {stats && (
-          <>
-            <span className="menu-btn" onClick={() => openWindow('monitor', 'Activity Monitor')}>
-              <Cpu size={12} /> {(stats.memUsedMb / 1024).toFixed(1)}/{(stats.memTotalMb / 1024).toFixed(0)}G
-            </span>
-            <span className="menu-btn" onClick={() => openWindow('monitor', 'Activity Monitor')}>
-              <HardDrive size={12} /> {(stats.diskUsedMb / 1024).toFixed(1)}G
-            </span>
-          </>
+          <button
+            className="menu-item menu-status tabular"
+            onClick={() => openWindow('monitor', 'Activity Monitor')}
+          >
+            {(stats.memUsedMb / 1024).toFixed(1)} GB
+          </button>
         )}
-        <button
-          className="menu-btn"
-          onClick={() => setSpotlightOpen(true)}
-          aria-label="Spotlight Search"
-        >
-          <Search size={13} />
+        <button className="menu-item" onClick={() => setSpotlightOpen(true)}>
+          Search
         </button>
-        <button
-          className="menu-btn"
-          onClick={() => setControlCenterOpen(!controlCenterOpen)}
-          aria-label="Control Center"
-        >
-          <SlidersHorizontal size={13} />
+        <button className="menu-item" onClick={() => setControlCenterOpen(!controlCenterOpen)}>
+          Controls
         </button>
-        <span style={{ fontSize: 12, fontWeight: 500, minWidth: 44, textAlign: 'right' }}>
+        <span className="menu-item tabular" style={{ cursor: 'default', paddingRight: 4 }}>
           {clock}
         </span>
       </div>
@@ -150,5 +140,5 @@ export const MenuBar: React.FC<MenuBarProps> = ({ stats, engineOnline, onOpenSet
 
 function formatClock(): string {
   const now = new Date();
-  return now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+  return now.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
 }

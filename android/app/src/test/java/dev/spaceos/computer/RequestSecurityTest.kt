@@ -71,4 +71,16 @@ class RequestSecurityTest {
             security.check("127.0.0.1:$port", "https://appassets.androidplatform.net", "Bearer wrong", null)
         )
     }
+
+    @Test
+    fun acceptsValidSessionCookieForSameOriginDesktopRequests() {
+        val res = security.check(
+            hostHeader = "127.0.0.1:$port",
+            originHeader = "http://127.0.0.1:$port",
+            authHeader = null,
+            queryToken = null,
+            cookieToken = token
+        )
+        assertEquals(AuthResult.OK, res)
+    }
 }

@@ -1,5 +1,4 @@
 import React from 'react';
-import { Moon, Sun, Lock, ClipboardCheck } from 'lucide-react';
 import { useOsStore } from '../state/osStore';
 
 export const ControlCenter: React.FC = () => {
@@ -22,10 +21,11 @@ export const ControlCenter: React.FC = () => {
       className="modal-card"
       style={{
         position: 'fixed',
-        top: 34,
-        right: 10,
-        width: 280,
+        top: 36,
+        right: 12,
+        width: 288,
         padding: 14,
+        borderRadius: 16,
         zIndex: 9600,
         display: 'flex',
         flexDirection: 'column',
@@ -33,60 +33,63 @@ export const ControlCenter: React.FC = () => {
       }}
     >
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-        <strong style={{ fontSize: 13 }}>Control Center</strong>
-        <button className="menu-btn" onClick={() => setControlCenterOpen(false)}>
+        <span style={{ fontSize: 13, fontWeight: 600 }}>Controls</span>
+        <button className="btn btn-subtle" style={{ padding: '3px 8px' }} onClick={() => setControlCenterOpen(false)}>
           Done
         </button>
       </div>
 
-      <div style={{ display: 'flex', gap: 8 }}>
-        <button
-          className={`btn ${theme === 'dark' ? 'btn-primary' : ''}`}
-          style={{ flex: 1, justifyContent: 'center' }}
-          onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')}
-        >
-          {theme === 'dark' ? <Moon size={14} /> : <Sun size={14} />}
-          {theme === 'dark' ? 'Dark' : 'Light'}
-        </button>
-        <button
-          className="btn"
-          style={{ flex: 1, justifyContent: 'center' }}
-          onClick={() => {
-            setControlCenterOpen(false);
-            setLocked(true);
-          }}
-        >
-          <Lock size={14} /> Lock
-        </button>
-      </div>
-
-      <div>
-        <div style={{ fontSize: 11.5, color: 'var(--text-muted)', marginBottom: 6 }}>
-          Tablet Scale ({uiScale}%)
-        </div>
-        <div style={{ display: 'flex', gap: 6 }}>
-          {[100, 110, 125].map((s) => (
+      <div className="group-card">
+        <div className="group-row" style={{ padding: '10px 12px' }}>
+          <span className="group-label">Appearance</span>
+          <div className="segmented">
             <button
-              key={s}
-              className={`btn ${uiScale === s ? 'btn-primary' : ''}`}
-              style={{ flex: 1, justifyContent: 'center' }}
-              onClick={() => setUiScale(s)}
+              className={`seg-btn ${theme === 'dark' ? 'seg-btn-active' : ''}`}
+              onClick={() => setTheme('dark')}
             >
-              {s}%
+              Dark
             </button>
-          ))}
+            <button
+              className={`seg-btn ${theme === 'light' ? 'seg-btn-active' : ''}`}
+              onClick={() => setTheme('light')}
+            >
+              Light
+            </button>
+          </div>
+        </div>
+        <div className="group-row" style={{ padding: '10px 12px' }}>
+          <span className="group-label">Scale</span>
+          <div className="segmented">
+            {[100, 110, 125].map((s) => (
+              <button
+                key={s}
+                className={`seg-btn ${uiScale === s ? 'seg-btn-active' : ''}`}
+                onClick={() => setUiScale(s)}
+              >
+                {s}%
+              </button>
+            ))}
+          </div>
+        </div>
+        <div className="group-row" style={{ padding: '10px 12px' }}>
+          <span className="group-label">Shared Clipboard</span>
+          <button
+            className={`toggle ${clipboardShared ? 'toggle-on' : ''}`}
+            aria-label="Toggle shared clipboard"
+            onClick={() => setClipboardShared(!clipboardShared)}
+          />
         </div>
       </div>
 
       <button
-        className={`btn ${clipboardShared ? 'btn-primary' : ''}`}
-        style={{ justifyContent: 'space-between' }}
-        onClick={() => setClipboardShared(!clipboardShared)}
+        className="btn"
+        style={{ width: '100%' }}
+        onClick={() => {
+          setControlCenterOpen(false);
+          setLocked(true);
+        }}
       >
-        <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
-          <ClipboardCheck size={14} /> Shared Clipboard
-        </span>
-        <span>{clipboardShared ? 'ON' : 'ISOLATED'}</span>
+        Lock Screen
       </button>
     </div>
   );

@@ -1,5 +1,4 @@
 import React, { useState } from 'react';
-import { Server, Play, Terminal, Info, Download } from 'lucide-react';
 import { useOsStore } from '../state/osStore';
 import { useWindowStore } from '../state/windowStore';
 
@@ -15,49 +14,45 @@ export const VmManagerApp: React.FC = () => {
   const startCmd = `/home/space/VMs/${name}/start.sh`;
 
   return (
-    <div style={{ flex: 1, overflow: 'auto', padding: 14, display: 'flex', flexDirection: 'column', gap: 12 }}>
+    <div style={{ flex: 1, overflow: 'auto', padding: 18, display: 'flex', flexDirection: 'column', gap: 16 }}>
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-        <h3 style={{ margin: 0, display: 'inline-flex', gap: 8, alignItems: 'center' }}>
-          <Server size={18} color="#10b981" /> Linux Virtual Machines (QEMU)
-        </h3>
-        <button className="btn" onClick={() => setSetupOpen(true)}>
-          <Download size={13} /> Install QEMU Pack
-        </button>
-      </div>
-
-      <div
-        style={{
-          padding: 10,
-          borderRadius: 10,
-          background: 'rgba(245, 158, 11, 0.14)',
-          border: '1px solid rgba(245, 158, 11, 0.35)',
-          fontSize: 12,
-          display: 'flex',
-          gap: 8,
-        }}
-      >
-        <Info size={16} style={{ flexShrink: 0, marginTop: 2 }} />
         <div>
-          <strong>Real Separate-Kernel VMs (TCG Emulation):</strong> Unrooted HyperOS 2 does not expose <code>/dev/kvm</code> to apps, so QEMU runs in multi-threaded TCG software mode. Use fast native Ubuntu <code>proot</code> for daily work, and boot a QEMU Alpine VM whenever you need its own Linux kernel, <code>bubblewrap</code> (<code>bwrap</code>), or Docker (<code>dockerd</code>).
+          <h3 style={{ margin: 0, fontSize: 16, fontWeight: 600, letterSpacing: '-0.02em' }}>
+            Virtual Machines
+          </h3>
+          <div style={{ fontSize: 12, color: 'var(--text-secondary)', marginTop: 2 }}>
+            QEMU ARM64 separate-kernel Linux VMs (supports bwrap and Docker inside the VM).
+          </div>
         </div>
+        <button className="btn" onClick={() => setSetupOpen(true)}>Install QEMU Pack</button>
       </div>
 
-      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10 }}>
-        <label style={{ display: 'flex', flexDirection: 'column', gap: 4, fontSize: 12 }}>
-          VM Name
-          <input className="input" value={name} onChange={(e) => setName(e.target.value)} />
-        </label>
-        <label style={{ display: 'flex', flexDirection: 'column', gap: 4, fontSize: 12 }}>
-          Host SSH Port (127.0.0.1)
+      <div className="group-card">
+        <div className="group-row">
+          <div>
+            <div className="group-label">VM Name</div>
+            <div className="group-desc">Folder under /home/space/VMs</div>
+          </div>
+          <input className="input" style={{ width: 200 }} value={name} onChange={(e) => setName(e.target.value)} />
+        </div>
+        <div className="group-row">
+          <div>
+            <div className="group-label">Local SSH Port</div>
+            <div className="group-desc">Forwarded strictly to 127.0.0.1</div>
+          </div>
           <input
             type="number"
-            className="input"
+            className="input tabular"
+            style={{ width: 120 }}
             value={sshPort}
             onChange={(e) => setSshPort(Number(e.target.value))}
           />
-        </label>
-        <label style={{ display: 'flex', flexDirection: 'column', gap: 4, fontSize: 12 }}>
-          Memory: {ramMb} MB
+        </div>
+        <div className="group-row">
+          <div>
+            <div className="group-label tabular">Memory — {ramMb} MB</div>
+            <div className="group-desc">Multi-threaded TCG software emulation (no /dev/kvm on unrooted Android)</div>
+          </div>
           <input
             type="range"
             min={256}
@@ -65,10 +60,14 @@ export const VmManagerApp: React.FC = () => {
             step={256}
             value={ramMb}
             onChange={(e) => setRamMb(Number(e.target.value))}
+            style={{ width: 180 }}
           />
-        </label>
-        <label style={{ display: 'flex', flexDirection: 'column', gap: 4, fontSize: 12 }}>
-          Virtual Disk (qcow2): {diskGb} GB
+        </div>
+        <div className="group-row">
+          <div>
+            <div className="group-label tabular">Disk — {diskGb} GB (qcow2)</div>
+            <div className="group-desc">Thin-provisioned virtual storage</div>
+          </div>
           <input
             type="range"
             min={2}
@@ -76,37 +75,28 @@ export const VmManagerApp: React.FC = () => {
             step={2}
             value={diskGb}
             onChange={(e) => setDiskGb(Number(e.target.value))}
+            style={{ width: 180 }}
           />
-        </label>
+        </div>
       </div>
 
-      <div style={{ padding: 10, borderRadius: 10, background: 'var(--surface-alt)', border: '1px solid var(--glass-border)' }}>
-        <div style={{ fontSize: 11.5, color: 'var(--text-muted)', marginBottom: 4 }}>
-          1. Create VM in Terminal:
+      <div className="group-card">
+        <div className="group-row" style={{ flexDirection: 'column', alignItems: 'stretch', gap: 6 }}>
+          <span style={{ fontSize: 11.5, color: 'var(--text-tertiary)' }}>Create VM</span>
+          <code className="mono" style={{ fontSize: 12 }}>{createCmd}</code>
         </div>
-        <code style={{ fontFamily: 'var(--font-mono)', fontSize: 12, display: 'block', marginBottom: 8 }}>
-          {createCmd}
-        </code>
-        <div style={{ fontSize: 11.5, color: 'var(--text-muted)', marginBottom: 4 }}>
-          2. Boot VM console:
+        <div className="group-row" style={{ flexDirection: 'column', alignItems: 'stretch', gap: 6 }}>
+          <span style={{ fontSize: 11.5, color: 'var(--text-tertiary)' }}>Start Console</span>
+          <code className="mono" style={{ fontSize: 12 }}>{startCmd}</code>
         </div>
-        <code style={{ fontFamily: 'var(--font-mono)', fontSize: 12, display: 'block' }}>
-          {startCmd}
-        </code>
       </div>
 
       <div style={{ display: 'flex', gap: 8 }}>
-        <button
-          className="btn btn-primary"
-          onClick={() => openWindow('terminal', `VM Console — ${name}`)}
-        >
-          <Play size={13} /> Open Terminal to Create / Boot
+        <button className="btn btn-primary" onClick={() => openWindow('terminal', `Terminal — ${name}`)}>
+          Open Terminal
         </button>
-        <button
-          className="btn"
-          onClick={() => openWindow('terminal', 'SSH Client')}
-        >
-          <Terminal size={13} /> SSH to 127.0.0.1:{sshPort}
+        <button className="btn" onClick={() => openWindow('terminal', 'SSH Client')}>
+          SSH 127.0.0.1:{sshPort}
         </button>
       </div>
     </div>

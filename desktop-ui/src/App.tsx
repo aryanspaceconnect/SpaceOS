@@ -28,9 +28,8 @@ export const App: React.FC = () => {
   }, [theme]);
 
   useEffect(() => {
-    // Open welcoming desktop starter layout once
     if (useWindowStore.getState().windows.length === 0) {
-      openWindow('finder', 'Finder', {}, window.innerWidth, window.innerHeight);
+      openWindow('finder', 'Files', {}, window.innerWidth, window.innerHeight);
     }
 
     const onResize = () => clampAllToViewport(window.innerWidth, window.innerHeight);
@@ -55,6 +54,16 @@ export const App: React.FC = () => {
     };
     poll();
     const timer = setInterval(poll, 4000);
+
+    // Trigger quiet background OTA check when autoCheck & token are configured
+    getApiClient()
+      .otaStatus()
+      .then((s) => {
+        if (s.autoCheck && s.tokenConfigured) {
+          getApiClient().otaCheck().catch(() => {});
+        }
+      })
+      .catch(() => {});
 
     return () => {
       clearInterval(timer);
@@ -81,20 +90,15 @@ export const App: React.FC = () => {
         return <SettingsApp />;
       default:
         return (
-          <div style={{ padding: 18, fontSize: 13 }}>
-            Browser opens in an isolated native Android process on the tablet.
+          <div style={{ padding: 20, fontSize: 13, color: 'var(--text-secondary)' }}>
+            Browser opens in an isolated Android process on the tablet.
           </div>
         );
     }
   };
 
   return (
-    <div
-      className={`desktop-root wp-${wallpaper}`}
-      style={{
-        fontSize: `${uiScale}%`,
-      }}
-    >
+    <div className={`desktop-root wp-${wallpaper}`} style={{ fontSize: `${uiScale}%` }}>
       <MenuBar stats={stats} engineOnline={online} onOpenSetup={() => setSetupOpen(true)} />
 
       {windows.map((win) => (
