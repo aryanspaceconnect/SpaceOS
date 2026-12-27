@@ -1,0 +1,38 @@
+{
+  "services": [
+    {
+      "id": "project-zero",
+      "name": "Project Zero (Hux)",
+      "description": "Autonomous Agent Runtime — Node 22 + Express + SQLite WAL (optional PostgreSQL 16). Note: install ARM64 deps with `rm -f package-lock.json && npm install --include=optional`, then `npm run build`.",
+      "command": ["node", "dist/server.cjs"],
+      "cwd": "/home/space/Projects/Project-Zero",
+      "envFile": "/home/space/Projects/Project-Zero/.env",
+      "port": 3000,
+      "healthPath": "/api/health",
+      "defaultEnv": "NODE_ENV=production\nPORT=3000\nHUX_DB_ENGINE=sqlite\nHUX_SQLITE_PATH=/home/space/Projects/Project-Zero/data/storage/hux.db\nGEMINI_API_KEY=\nOPENROUTER_API_KEY=\n",
+      "sandboxNote": "Project Zero's built-in cmd sandbox requires Linux /usr/bin/bwrap user namespaces (CLONE_NEWUSER), which unrooted Android blocks. Web UI, inference, SQLite memory & MCP tools run natively; for isolated cmd execution, launch an Alpine Linux VM in VM Manager or configure Project Zero's RemoteEnvdProvider (hux-envd)."
+    },
+    {
+      "id": "postgresql",
+      "name": "PostgreSQL 16",
+      "description": "Local relational database (Unix socket /var/run/postgresql + scram-sha-256 on 127.0.0.1:5432).",
+      "command": ["su", "-", "postgres", "-c", "/usr/lib/postgresql/16/bin/postgres -D /var/lib/postgresql/16/main -c config_file=/etc/postgresql/16/main/postgresql.conf"],
+      "cwd": "/var/lib/postgresql",
+      "envFile": "/home/space/.spaceos/postgres.env",
+      "port": 5432,
+      "healthPath": null,
+      "defaultEnv": ""
+    },
+    {
+      "id": "code-server",
+      "name": "VS Code (code-server)",
+      "description": "Full browser-based VS Code IDE running locally inside SpaceOS.",
+      "command": ["code-server", "--bind-addr", "127.0.0.1:8080", "--auth", "password", "/home/space/Projects"],
+      "cwd": "/home/space/Projects",
+      "envFile": "/home/space/.config/code-server/config.env",
+      "port": 8080,
+      "healthPath": "/healthz",
+      "defaultEnv": ""
+    }
+  ]
+}

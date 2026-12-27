@@ -1,0 +1,24 @@
+# Keystores & secrets (NEVER commit!)
+android/keystore/
+*.jks
+*.keystore
+keystore.properties
+local.properties
+
+# Gradle & Android build artifacts
+android/.gradle/
+android/build/
+android/app/build/
+android/app/.cxx/
+*.apk
+*.aab
+
+# Node & desktop-ui
+desktop-ui/node_modules/
+desktop-ui/dist/
+android/app/src/main/assets/desktop/
+
+# Local scratch & SDD workspace
+.superpowers/
+.DS_Store
+*.log
